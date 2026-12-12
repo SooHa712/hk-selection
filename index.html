@@ -107,14 +107,14 @@
   const SUPABASE_URL = 'https://ipylmdzagtjyddrlppol.supabase.co';
   const SUPABASE_ANON_KEY = 'sb_publishable_co5AHEjIxnN_ty1dE8vu2g_MGu4zrXQ';
   
-  const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+  const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
   let allData = [];
   let myList = JSON.parse(localStorage.getItem('mySelectList_xlsx')) || [];
 
   // 1. 登录验证逻辑
   async function checkUser() {
-    const { data: { session } } = await supabase.auth.getSession();
+    const { data: { session } } = await supabaseClient.auth.getSession();
     if (session) {
       document.getElementById('login-page').style.display = 'none';
       document.getElementById('app-page').style.display = 'flex';
@@ -130,7 +130,7 @@
     const password = document.getElementById('password').value;
     const msg = document.getElementById('login-msg');
     
-    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+    const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
     if (error) {
       msg.innerText = "登录失败：" + error.message;
       msg.style.display = 'block';
@@ -141,7 +141,7 @@
   }
 
   async function handleLogout() {
-    await supabase.auth.signOut();
+    await supabaseClient.auth.signOut();
     checkUser();
   }
 
@@ -250,7 +250,7 @@
   }
 
   // 启动监听
-  supabase.auth.onAuthStateChange((event, session) => {
+  supabaseClient.auth.onAuthStateChange((event, session) => {
     checkUser();
   });
   checkUser();
