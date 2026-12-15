@@ -283,7 +283,7 @@
 <script>
   // 你的 Supabase 配置
   const SUPABASE_URL = 'https://ipylmdzagtjyddrlppol.supabase.co';
-  const SUPABASE_ANON_KEY = 'sb_publishable_co5AHEjIxnN_tyIdE8vu2g_MGu4zrXQ';
+  const SUPABASE_ANON_KEY = 'sb_publishable_co5AHEjIxnN_ty1dE8vu2g_MGu4zrXQ';
 
   const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
@@ -409,6 +409,39 @@
   }
 
   // ================= 加载 Excel =================
+  // 部分工作表（例如香港城市大学）第一行是说明文字，表头在第二行。
+  // 这里先找到真正的表头行，再按表头生成对象，避免整张表被跳过。
+  function sheetToRows(ws) {
+    const aoa = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+    const titleKeys = ['专业中文名称', '专业', '专业英文名称', '课程', 'Programme'];
+    let headerIdx = -1;
+
+    for (let i = 0; i < Math.min(aoa.length, 10); i++) {
+      const cells = aoa[i].map(c => String(c).trim());
+      const hasTitleKey = cells.some(c => titleKeys.includes(c));
+      const hasSchoolKey = cells.some(c => c === '学院' || c === '学院大类' || c === '学科大类/院系');
+      if (hasTitleKey && hasSchoolKey) {
+        headerIdx = i;
+        break;
+      }
+    }
+
+    if (headerIdx === -1) {
+      return XLSX.utils.sheet_to_json(ws, { defval: '' });
+    }
+
+    const headers = aoa[headerIdx].map(c => String(c).trim());
+    const rows = [];
+    for (let i = headerIdx + 1; i < aoa.length; i++) {
+      const obj = {};
+      headers.forEach((h, j) => {
+        if (h) obj[h] = aoa[i][j] !== undefined ? aoa[i][j] : '';
+      });
+      rows.push(obj);
+    }
+    return rows;
+  }
+
   async function loadExcel() {
     isDataLoading = true;
     try {
@@ -421,7 +454,7 @@
 
       workbook.SheetNames.forEach(sheetName => {
         const ws = workbook.Sheets[sheetName];
-        const rawRows = XLSX.utils.sheet_to_json(ws, { defval: '' });
+        const rawRows = sheetToRows(ws);
 
         let lastCollegeMajor = '';
         let lastCollege = '';
